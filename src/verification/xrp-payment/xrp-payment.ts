@@ -2,7 +2,6 @@ import {
   IXrpGetTransactionRes,
   PaymentSummaryStatus,
   XrpPaymentSummaryResponse,
-  XrpTransaction,
   unPrefix0x,
 } from '@flarenetwork/mcc';
 import {
@@ -17,6 +16,7 @@ import {
   VerificationResponse,
   verifyWorkflowForTransaction,
 } from '../response-status';
+import { GatedXrpTransaction } from '../xrp-transaction';
 import { AttestationResponseStatus } from './../response-status';
 
 /**
@@ -40,7 +40,10 @@ export function responseXRPPayment(
     );
     return { status: AttestationResponseStatus.SYSTEM_FAILURE };
   }
-  const xrpTransactionObject = new XrpTransaction(parsedData);
+  const xrpTransactionObject = new GatedXrpTransaction(
+    parsedData,
+    dbTransaction.timestamp,
+  );
 
   let paymentSummary: XrpPaymentSummaryResponse;
   try {

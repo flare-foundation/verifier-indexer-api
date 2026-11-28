@@ -2,7 +2,6 @@ import {
   BtcTransaction,
   DogeTransaction,
   TransactionBase,
-  XrpTransaction,
 } from '@flarenetwork/mcc';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -18,6 +17,7 @@ import { serializeBigInts } from '../external-libs/serializeBigInts';
 import { verifyPayment } from '../verification/payment/payment';
 import { BaseVerifierServiceWithIndexer } from './common/verifier-base.service';
 import { IConfig } from 'src/config/interfaces/common';
+import { GatedXrpTransaction } from '../verification/xrp-transaction';
 
 abstract class BasePaymentVerifierService extends BaseVerifierServiceWithIndexer<
   Payment_Request,
@@ -91,6 +91,6 @@ export class XRPPaymentVerifierService extends BasePaymentVerifierService {
   async verifyRequest(
     fixedRequest: Payment_Request,
   ): Promise<AttestationResponseDTO_Payment_Response> {
-    return this._verifyRequest(XrpTransaction, fixedRequest);
+    return this._verifyRequest(GatedXrpTransaction, fixedRequest);
   }
 }

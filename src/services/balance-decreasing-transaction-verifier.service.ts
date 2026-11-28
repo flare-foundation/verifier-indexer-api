@@ -2,7 +2,6 @@ import {
   BtcTransaction,
   DogeTransaction,
   TransactionBase,
-  XrpTransaction,
 } from '@flarenetwork/mcc';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +18,7 @@ import { BaseVerifierServiceWithIndexer } from './common/verifier-base.service';
 import { IConfig } from 'src/config/interfaces/common';
 import { IndexerConfig } from '../config/interfaces/chain-indexer';
 import { VerifierType } from '../config/configuration';
+import { GatedXrpTransaction } from '../verification/xrp-transaction';
 
 abstract class BaseBalanceDecreasingTransactionVerifierService extends BaseVerifierServiceWithIndexer<
   BalanceDecreasingTransaction_Request,
@@ -97,7 +97,7 @@ export class XRPBalanceDecreasingTransactionVerifierService extends BaseBalanceD
     const { xrpBalanceDecreasingTransactionActivation } =
       this.configService.get<IndexerConfig>('indexerConfig');
     return this._verifyRequest(
-      XrpTransaction,
+      GatedXrpTransaction,
       fixedRequest,
       xrpBalanceDecreasingTransactionActivation,
     );

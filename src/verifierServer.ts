@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as http from 'http';
 import helmet from 'helmet';
 import { VerifierType, extractVerifierType } from './config/configuration';
+import { xrpPendingFixesActivation } from './verification/xrp-transaction';
 import { getPositiveIntEnv } from './config/env';
 import { BtcVerifierServerModule } from './verifier-modules/btc-verifier-server.module';
 import { DogeVerifierServerModule } from './verifier-modules/doge-verifier-server.module';
@@ -84,6 +85,9 @@ export async function runVerifierServer() {
   const PORT = getPositiveIntEnv('PORT', 3120);
   const VERIFIER_TYPE = extractVerifierType();
   logger.log(`Verifier type: ${VerifierType[VERIFIER_TYPE]}`);
+  if (VERIFIER_TYPE === VerifierType.XRP) {
+    logger.log(`XRP pending fixes activation: ${xrpPendingFixesActivation()}`);
+  }
 
   // Seconds an idle keep-alive connection stays open. Must exceed the idle timeout of any load
   // balancer in front of the service, or the balancer reuses connections the server has closed.

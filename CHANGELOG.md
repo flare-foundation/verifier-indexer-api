@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Logging improvements.
+- XRP attestation types use updated transaction parsing for recent XRPL amendments, for XRP transactions from the activation time. Only XRP verifiers need the upgrade. Deadlines:
+  - Testnets (Coston, Coston2): before the start of Coston2 voting round 1543400 (2026-12-15 12:00 UTC).
+  - Mainnets (Flare, Songbird): before the start of Flare voting round 1550120 (2026-12-22 12:00 UTC).
 
 ## [1.7.0] - 2026-10-26
 
