@@ -2,3 +2,9 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - "@flarenetwork/mcc"
 trustPolicy: no-downgrade
+trustPolicyExclude:
+  - 'undici-types@6.19.8 || 6.21.0'
+  - 'semver@6.3.1'
+allowBuilds:
+  '@nestjs/core': false
+  tiny-secp256k1: false
