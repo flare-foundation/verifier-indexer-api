@@ -24,6 +24,7 @@ import {
   verifyWorkflowForReferencedTransactions,
 } from '../response-status';
 import { Logger } from '@nestjs/common';
+import { GatedXrpTransaction } from '../xrp-transaction';
 
 /**
  * Auxiliary function for assembling attestation response for 'XRPPaymentNonexistence' attestation type.
@@ -43,7 +44,7 @@ export function responseXRPPaymentNonexistence(
       const parsedData: IXrpGetTransactionRes = JSON.parse(
         dbTransaction.getResponse(),
       ) as IXrpGetTransactionRes;
-      fullTxData = new XrpTransaction(parsedData);
+      fullTxData = new GatedXrpTransaction(parsedData, dbTransaction.timestamp);
     } catch {
       return { status: AttestationResponseStatus.SYSTEM_FAILURE };
     }

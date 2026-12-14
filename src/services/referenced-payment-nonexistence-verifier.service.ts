@@ -2,7 +2,6 @@ import {
   BtcTransaction,
   DogeTransaction,
   TransactionBase,
-  XrpTransaction,
 } from '@flarenetwork/mcc';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -17,6 +16,7 @@ import { serializeBigInts } from '../external-libs/serializeBigInts';
 import { verifyReferencedPaymentNonExistence } from '../verification/referenced-payment-nonexistence/referenced-payment-nonexistence';
 import { BaseVerifierServiceWithIndexer } from './common/verifier-base.service';
 import { IConfig } from 'src/config/interfaces/common';
+import { GatedXrpTransaction } from '../verification/xrp-transaction';
 
 abstract class BaseReferencedPaymentNonexistenceVerifierService extends BaseVerifierServiceWithIndexer<
   ReferencedPaymentNonexistence_Request,
@@ -95,6 +95,6 @@ export class XRPReferencedPaymentNonexistenceVerifierService extends BaseReferen
   async verifyRequest(
     fixedRequest: ReferencedPaymentNonexistence_Request,
   ): Promise<AttestationResponseDTO_ReferencedPaymentNonexistence_Response> {
-    return this._verifyRequest(XrpTransaction, fixedRequest);
+    return this._verifyRequest(GatedXrpTransaction, fixedRequest);
   }
 }

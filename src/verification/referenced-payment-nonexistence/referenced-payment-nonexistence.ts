@@ -50,7 +50,7 @@ export function responseReferencedPaymentNonExistence<
     let fullTxData: T;
     try {
       const parsedData: unknown = JSON.parse(dbTransaction.getResponse());
-      fullTxData = new TransactionClass(parsedData);
+      fullTxData = new TransactionClass(parsedData, dbTransaction.timestamp);
     } catch {
       return { status: AttestationResponseStatus.SYSTEM_FAILURE };
     }

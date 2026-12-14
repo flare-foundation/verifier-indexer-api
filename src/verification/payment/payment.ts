@@ -47,7 +47,7 @@ export function responsePayment<T extends TransactionBase<unknown>>(
     );
     return { status: AttestationResponseStatus.SYSTEM_FAILURE };
   }
-  const fullTxData = new TransactionClass(parsedData);
+  const fullTxData = new TransactionClass(parsedData, dbTransaction.timestamp);
   if (
     BigInt(request.requestBody.inUtxo) < 0 ||
     BigInt(request.requestBody.inUtxo) >= Number.MAX_SAFE_INTEGER

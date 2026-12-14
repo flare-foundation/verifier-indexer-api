@@ -70,7 +70,7 @@ export function responseBalanceDecreasingTransaction<
     return { status: AttestationResponseStatus.SYSTEM_FAILURE };
   }
 
-  const fullTxData = new TransactionClass(parsedData);
+  const fullTxData = new TransactionClass(parsedData, dbTransaction.timestamp);
 
   const balanceDecreasingSummary: BalanceDecreasingSummaryResponse =
     fullTxData.balanceDecreasingSummary(
