@@ -1,10 +1,35 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ethers, JsonRpcProvider } from 'ethers';
+import { JsonRpcPayload, JsonRpcProvider, JsonRpcResult } from 'ethers';
 import { IConfig } from '../../config/interfaces/common';
 import { ApiEvmState } from '../../dtos/evm/ApiEvmState.dto';
 import { ApiEvmVersion } from '../../dtos/evm/ApiEvmVersion.dto';
+import { redactUrls } from '../../utils/redact';
 import { getApiServerVersion } from '../../utils/service-version';
+
+/**
+ * JsonRpcProvider whose errors carry the RPC URL cut down to scheme and host.
+ * ethers quotes the request URL in HTTP errors, and the URL may carry an API key.
+ */
+class RedactingJsonRpcProvider extends JsonRpcProvider {
+  override async _send(
+    payload: JsonRpcPayload | JsonRpcPayload[],
+  ): Promise<JsonRpcResult[]> {
+    try {
+      return await super._send(payload);
+    } catch (error) {
+      if (error instanceof Error) {
+        error.message = redactUrls(error.message);
+        error.stack = error.stack && redactUrls(error.stack);
+        const info = (error as { info?: Record<string, unknown> }).info;
+        if (typeof info?.requestUrl === 'string') {
+          info.requestUrl = redactUrls(info.requestUrl);
+        }
+      }
+      throw error;
+    }
+  }
+}
 
 /**
  * Owns the RPC connection to the EVM node and exposes node state and version,
@@ -18,7 +43,7 @@ export class EvmNodeEngineService {
   constructor(configService: ConfigService<IConfig>) {
     const rpcUrl = configService.getOrThrow<string>('evmRpcUrl');
     this.logger.debug(`RPC host: ${new URL(rpcUrl).host}`);
-    this.provider = new ethers.JsonRpcProvider(rpcUrl);
+    this.provider = new RedactingJsonRpcProvider(rpcUrl);
   }
 
   /**

@@ -97,7 +97,10 @@ export abstract class BaseVerifierService<
       >(abiEncodedRequest);
       response = await this.verifyRequestInternal(requestJSON);
     } catch (error) {
-      Logger.debug(`Error parsing request: ${abiEncodedRequest}`);
+      // The first two 32-byte words of a request are its attestation type and source.
+      Logger.debug(
+        `Error parsing request of ${abiEncodedRequest.length} characters, type and source ${abiEncodedRequest.slice(0, 130)}`,
+      );
       Logger.error(`Error parsing request: ${error}`);
       return {
         status: AttestationResponseStatus.MALFORMED,
