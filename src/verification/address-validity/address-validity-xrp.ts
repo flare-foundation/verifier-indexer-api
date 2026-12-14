@@ -15,13 +15,7 @@ import {
 const R_B58_DICT = 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
 const base58 = base(R_B58_DICT);
 const classicAddressRegex =
-  /[rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz]{24,34}/;
-const invalidCharacters =
-  /[^rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz]/;
-
-function validCharacters(address: string): boolean {
-  return classicAddressRegex.test(address) && !invalidCharacters.test(address);
-}
+  /^[rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz]{24,34}$/;
 
 /**
  * Verifies that @param address given as a string represents a valid address on XRPL.
@@ -32,8 +26,7 @@ export function verifyAddressXRP(
   address: string,
   // testnet = process.env.TESTNET == 'true',
 ): VerificationResponse<AddressValidity_ResponseBody> {
-  const char = validCharacters(address);
-  if (!char)
+  if (!classicAddressRegex.test(address))
     return {
       status: AttestationResponseStatus.VALID,
       response: INVALID_ADDRESS_RESPONSE,

@@ -1,15 +1,17 @@
-import { LogLevel } from '@nestjs/common';
+import { ConsoleLogger, LogLevel } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { expect } from 'chai';
+import * as http from 'http';
+import { AddressInfo } from 'net';
+import { IConfig } from '../../src/config/interfaces/common';
 import { EVMHealthController } from '../../src/controllers/evm-health.controller';
 import { EvmNodeEngineService } from '../../src/services/evm-services/evm-node-engine.service';
-import { RedactingLogger } from '../../src/utils/logger';
 import { redactUrls } from '../../src/utils/redact';
 
 const SECRET = 'supersecretapikey';
-const RPC_URL = `https://rpc.example.com/v1/${SECRET}`;
 
-/** RedactingLogger that collects formatted lines instead of writing to stdout. */
-class CapturingLogger extends RedactingLogger {
+/** ConsoleLogger that collects formatted lines instead of writing to stdout. */
+class CapturingLogger extends ConsoleLogger {
   lines: string[] = [];
   protected override printMessages(
     messages: unknown[],
@@ -22,24 +24,24 @@ class CapturingLogger extends RedactingLogger {
   }
 }
 
-// ethers puts the request URL, and so any key in it, into its error messages
-function failingEngine(): EvmNodeEngineService {
-  const fail = () =>
-    Promise.reject(
-      new Error(
-        `server response 503 Service Unavailable (request={"url":"${RPC_URL}"})`,
-      ),
-    );
-  return {
-    getStateSetting: fail,
-    getServiceVersion: fail,
-  } as unknown as EvmNodeEngineService;
-}
-
-function controller(logger: CapturingLogger): EVMHealthController {
-  const c = new EVMHealthController(failingEngine());
-  Object.assign(c, { logger });
-  return c;
+/** RPC node that answers the chain id and fails every other call with 503. */
+function failingNode(): http.Server {
+  return http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => (body += chunk));
+    req.on('end', () => {
+      const payload = JSON.parse(body) as { id: number; method: string };
+      if (!Array.isArray(payload) && payload.method === 'eth_chainId') {
+        res.setHeader('content-type', 'application/json');
+        res.end(
+          JSON.stringify({ jsonrpc: '2.0', id: payload.id, result: '0xe' }),
+        );
+      } else {
+        res.writeHead(503);
+        res.end('down');
+      }
+    });
+  });
 }
 
 describe('redactUrls', () => {
@@ -97,46 +99,40 @@ describe('redactUrls', () => {
 });
 
 describe('EVM health controller on node failure', () => {
+  let node: http.Server;
+  let rpcUrl: string;
+
+  before(async () => {
+    node = failingNode();
+    await new Promise<void>((resolve) => node.listen(0, '127.0.0.1', resolve));
+    const { port } = node.address() as AddressInfo;
+    rpcUrl = `http://127.0.0.1:${port}/v1/${SECRET}`;
+  });
+
+  after(() => node.close());
+
   for (const route of ['nodeState', 'nodeVersion'] as const) {
     it(`${route} answers a generic error and logs the detail without the key`, async () => {
+      const engine = new EvmNodeEngineService({
+        getOrThrow: () => rpcUrl,
+      } as unknown as ConfigService<IConfig>);
       const logger = new CapturingLogger();
-      const res = await controller(logger)[route]();
+      const controller = new EVMHealthController(engine);
+      Object.assign(controller, { logger });
+      try {
+        const res = await controller[route]();
 
-      expect(res.status).to.equal('ERROR');
-      expect(res.errorMessage).to.equal('EVM node unavailable');
-      expect(JSON.stringify(res)).to.not.include(SECRET);
+        expect(res.status).to.equal('ERROR');
+        expect(res.errorMessage).to.equal('EVM node unavailable');
+        expect(JSON.stringify(res)).to.not.include(SECRET);
 
-      const warn = logger.lines.find((l) => l.includes('failed'));
-      expect(warn).to.include('503');
-      expect(warn).to.include('rpc.example.com');
-      expect(warn).to.not.include(SECRET);
+        const error = logger.lines.find((l) => l.includes('failed'));
+        expect(error).to.include('503');
+        expect(error).to.include('127.0.0.1');
+        expect(error).to.not.include(SECRET);
+      } finally {
+        engine.provider.destroy();
+      }
     });
   }
-});
-
-describe('RedactingLogger', () => {
-  it('redacts stack traces too', () => {
-    const out: string[] = [];
-    const capture = (chunk: string | Uint8Array) => {
-      out.push(String(chunk));
-      return true;
-    };
-    const stdout = process.stdout.write.bind(process.stdout);
-    const stderr = process.stderr.write.bind(process.stderr);
-    process.stdout.write = capture as typeof process.stdout.write;
-    process.stderr.write = capture as typeof process.stderr.write;
-    try {
-      new RedactingLogger('test').error(
-        'boom',
-        `Error: boom\n    at fetch (${RPC_URL}:12:34)`,
-      );
-    } finally {
-      process.stdout.write = stdout;
-      process.stderr.write = stderr;
-    }
-
-    const text = out.join('');
-    expect(text).to.include('at fetch (https://rpc.example.com/…');
-    expect(text).to.not.include(SECRET);
-  });
 });
