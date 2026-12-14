@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-15
+
 ### Changed
 
 - XRP attestation types use updated transaction parsing for recent XRPL amendments, for XRP transactions from the activation time. Only XRP verifiers need the upgrade. Deadlines:
